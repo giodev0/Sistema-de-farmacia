@@ -39,4 +39,8 @@ app.add_middleware(
 
 registrar_handlers_de_erro(app)
 
+@app.get("/", tags=["Status"])
+def status_servico():
+    return {"mensagem": "Serviço de Usuários funcionando"}
+
 app.include_router(usuario_router)
