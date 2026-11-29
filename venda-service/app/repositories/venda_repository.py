@@ -20,7 +20,7 @@ class VendaRepository:
         consulta = select(Venda).options(selectinload(Venda.itens)).where(Venda.id == id)
         return self.db.scalars(consulta).first()
     
-    def listar(self, inicio: Optional[date] = None, fim: Optional[date] = None, status: Optional[str] = None) -> list[Venda]:
+    def listar(self, inicio: Optional[date] = None, fim: Optional[date] = None, status: Optional[str] = None, funcionario_id: Optional[int] = None) -> list[Venda]:
         consulta = select(Venda).options(selectinload(Venda.itens))
         if inicio:
             consulta = consulta.where(Venda.criada_em >= datetime.combine(inicio, time.min))
@@ -30,6 +30,9 @@ class VendaRepository:
             
         if status:
             consulta = consulta.where(Venda.status == status)
+            
+        if funcionario_id:
+            consulta = consulta.where(Venda.funcionario_id == funcionario_id)
             
         consulta = consulta.order_by(Venda.criada_em.desc())
         return list(self.db.scalars(consulta).all())

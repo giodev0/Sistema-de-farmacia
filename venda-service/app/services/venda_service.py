@@ -49,11 +49,24 @@ class VendaService:
         
         return venda
     
-    def listar_vendas(self, inicio: Optional[date], fim: Optional[date], status_venda: Optional[str]) -> list[Venda]:
+    def listar_vendas(self, inicio: Optional[date], fim: Optional[date], status_venda: Optional[str], funcionario_id: Optional[int], usuario_logado: dict) -> list[Venda]:
         if inicio and fim and inicio > fim:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "A data inicial é depois da data final")
         
-        return self.repo.listar(inicio, fim, status_venda)
+        if usuario_logado["tipo"] != "ADMIN":
+            if funcionario_id is not None and funcionario_id != usuario_logado["id"]:
+                raise HTTPException(status.HTTP_403_FORBIDDEN, "Funcionários só podem ver suas próprias vendas")
+            
+            funcionario_id = usuario_logado["id"]
+        
+        return self.repo.listar(inicio, fim, status_venda, funcionario_id)
+    
+    def buscar_venda_visivel(self, id: int, usuario_logado: dict) -> Venda:
+        venda = self.buscar_venda(id)
+        if venda.funcionario_id != usuario_logado["id"] and usuario_logado["tipo"] != "ADMIN":
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Esta venda pertence a outro funcionário")
+        
+        return venda
     
     def criar_venda(self, usuario_logado: dict) -> Venda:
         venda = Venda(funcionario_id=usuario_logado["id"])

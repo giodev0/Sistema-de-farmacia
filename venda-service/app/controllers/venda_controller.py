@@ -35,12 +35,12 @@ def criar(usuario_logado: dict = Depends(get_usuario_atual), service: VendaServi
     return service.criar_venda(usuario_logado)
 
 @router.get("", response_model=list[VendaResponse])
-def listar(inicio: Optional[date] = Query(default=None), fim: Optional[date] = Query(default=None), status_venda: Optional[StatusVenda] = Query(default=None, alias="status"), service: VendaService = Depends(get_venda_service)):
-    return service.listar_vendas(inicio, fim, status_venda)
+def listar(inicio: Optional[date] = Query(default=None), fim: Optional[date] = Query(default=None), status_venda: Optional[StatusVenda] = Query(default=None, alias="status"), funcionario_id: Optional[int] = Query(default=None, alias="status"), usuario_logado: dict = Depends(get_usuario_atual), service: VendaService = Depends(get_venda_service)):
+    return service.listar_vendas(inicio, fim, status_venda, funcionario_id, usuario_logado)
 
 @router.get("/{id}", response_model=VendaResponse)
-def buscar(id: int, service: VendaService = Depends(get_venda_service)):
-    return service.buscar_venda(id)
+def buscar(id: int, usuario_logado: dict = Depends(get_usuario_atual), service: VendaService = Depends(get_venda_service)):
+    return service.buscar_venda_visivel(id, usuario_logado)
     
 @router.post("/{id}/itens", response_model=VendaResponse)
 def adicionar_item(id: int, dados: ItemAdicionar, usuario_logado: dict = Depends(get_usuario_atual), service: VendaService = Depends(get_venda_service)):
