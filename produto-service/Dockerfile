@@ -14,6 +14,6 @@ WORKDIR /app
 
 COPY --from=build /build/target/*.jar app.jar
 
-EXPOSE 8007
+EXPOSE 8002
 
 ENTRYPOINT ["java", "-jar", "app.jar"]

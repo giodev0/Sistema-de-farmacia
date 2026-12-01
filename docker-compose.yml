@@ -3,7 +3,7 @@ services:
     container_name: postgres-usuario
     image: postgres:16
     ports:
-      - "5439:5437"
+      - "127.0.0.1:5439:5432" # CORRIGIDO: banco so acessivel da propria maquina
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -19,9 +19,9 @@ services:
     container_name: usuario-service
     build: ./usuario-service
     ports:
-      - "8006:8006"
+      - "8006:8001"
     environment:
-      DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres-usuario:5437/usuario_db
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres-usuario:5432/usuario_db
       JWT_SECRET: ${JWT_SECRET}
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_SENHA: ${ADMIN_SENHA}
@@ -33,9 +33,9 @@ services:
       context: ./pagamento-service
     container_name: pagamento-service
     ports:
-      - "8010:8010"
+      - "8010:8005"
     environment:
-      PORT: 8010
+      PORT: 8005
       DATABASE_PATH: /app/database/pagamentos.db
     volumes:
       - pagamento-data:/app/database
@@ -44,12 +44,12 @@ services:
       context: ./relatorio-service
     container_name: relatorio-service
     ports:
-      - "8011:8011"
+      - "8011:8006"
     environment:
-      PORT: 8011
-      PRODUTO_SERVICE_URL: http://produto-service:8007
-      ESTOQUE_SERVICE_URL: http://estoque-service:8008
-      VENDA_SERVICE_URL: http://venda-service:8009
+      PORT: 8006 # CORRIGIDO: porta interna (era 8011)
+      PRODUTO_SERVICE_URL: http://produto-service:8002
+      ESTOQUE_SERVICE_URL: http://estoque-service:8003
+      VENDA_SERVICE_URL: http://venda-service:8004
       DATABASE_PATH: /app/database/relatorios.db
     volumes:
       - relatorio-data:/app/database
@@ -59,7 +59,7 @@ services:
     # 3306 no host costuma estar ocupada por um MySQL instalado na maquina,
     # por isso cada banco publica em uma porta propria.
     ports:
-      - "${PRODUTO_DB_PORT:-3312}:3311"
+      - "127.0.0.1:${PRODUTO_DB_PORT:-3312}:3306" # CORRIGIDO
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       MYSQL_DATABASE: produto_db
@@ -77,7 +77,7 @@ services:
     container_name: produto-service
     build: ./produto-service
     ports:
-      - "8007:8007"
+      - "8007:8002"
     environment:
       DATABASE_URL: "jdbc:mysql://mysql-produto:3306/produto_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
       DATABASE_USER: ${MYSQL_APP_USER:-farmacia}
@@ -86,7 +86,7 @@ services:
       mysql-produto:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://localhost:8007/ || exit 1"]
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8002/ || exit 1"] # CORRIGIDO: porta interna (era 8007)
       interval: 10s
       timeout: 5s
       retries: 10
@@ -95,7 +95,7 @@ services:
     container_name: mysql-estoque
     image: mysql:8.4
     ports:
-      - "${ESTOQUE_DB_PORT:-3313}:3311"
+      - "127.0.0.1:${ESTOQUE_DB_PORT:-3313}:3306" # CORRIGIDO
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       MYSQL_DATABASE: estoque_db
@@ -113,12 +113,12 @@ services:
     container_name: estoque-service
     build: ./estoque-service
     ports:
-      - "8008:8008"
+      - "8008:8003" # CORRIGIDO: +5 so no lado esquerdo
     environment:
       DATABASE_URL: "jdbc:mysql://mysql-estoque:3306/estoque_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
       DATABASE_USER: ${MYSQL_APP_USER:-farmacia}
       DATABASE_PASSWORD: ${MYSQL_APP_PASSWORD:-farmacia}
-      PRODUTO_SERVICE_URL: http://produto-service:8007
+      PRODUTO_SERVICE_URL: http://produto-service:8002 # CORRIGIDO: porta interna (era 8007)
     depends_on:
       mysql-estoque:
         condition: service_healthy
@@ -128,7 +128,7 @@ services:
     container_name: frontend
     build: ./frontend
     ports:
-      - "8085:85"
+      - "8085:80"
     depends_on:
       - usuario-service
       - produto-service
@@ -140,7 +140,7 @@ services:
     container_name: postgres-venda
     image: postgres:16
     ports:
-      - "5442:5437"
+      - "127.0.0.1:5442:5432" # CORRIGIDO
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -157,13 +157,13 @@ services:
     container_name: venda-service
     build: ./venda-service
     ports:
-      - "8009:8009"
+      - "8009:8004"
     environment:
-      DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres-venda:5437/venda_db
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres-venda:5432/venda_db
       JWT_SECRET: ${JWT_SECRET}
-      PRODUTO_URL: http://produto-service:8007
-      ESTOQUE_URL: http://estoque-service:8008
-      PAGAMENTO_URL: http://pagamento-service:8010
+      PRODUTO_URL: http://produto-service:8002
+      ESTOQUE_URL: http://estoque-service:8003
+      PAGAMENTO_URL: http://pagamento-service:8005
       USAR_MOCKS: "false"
       # Mesmo fuso do postgres-venda: criadaEm vem do banco e finalizadaEm do
       # datetime.now() do Python. Sem isto as duas ficam 3h de diferenca.
