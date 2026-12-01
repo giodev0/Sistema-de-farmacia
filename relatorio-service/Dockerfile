@@ -16,6 +16,6 @@ RUN npm rebuild sqlite3 --build-from-source
 
 COPY . .
 
-EXPOSE 8006
+EXPOSE 8011
 
 CMD ["node", "app/main.js"]
