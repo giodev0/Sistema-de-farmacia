@@ -4,6 +4,8 @@ proxy_set_header X-Real-IP $remote_addr;
 proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 proxy_set_header X-Forwarded-Proto $scheme;
 
+proxy_set_header Origin "";
+
 # O servico de destino pode estar subindo ainda; melhor falhar rapido
 # do que deixar a tela do usuario travada esperando.
 proxy_connect_timeout 5s;
